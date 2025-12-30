@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PCK ACCOUNTING INC — Web Accounting Platform</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --muted: #6b7280;
+      --text: #e5e7eb;
+      --accent: #22c55e;
+      --accent2: #38bdf8;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --border: #1f2937;
+      --card: #0b1220;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: linear-gradient(180deg, #0b1220, #0f172a);
+      color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial;
+    }
+    header {
+      border-bottom: 1px solid var(--border); background: #0b1220cc; backdrop-filter: blur(4px);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .bar {
+      max-width: 1200px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 14px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .3px;
+    }
+    .brand .logo {
+      width: 34px; height: 34px; border-radius: 8px; background: conic-gradient(from 180deg, var(--accent), var(--accent2), #8b5cf6, var(--accent));
+      box-shadow: 0 0 0 2px #0b1220, 0 0 18px #22c55e40;
+    }
+    nav { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+    nav button {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; transition: .2s;
+    }
+    nav button.active { border-color: var(--accent); color: #d1fae5; box-shadow: 0 0 0 2px #22c55e30 inset; }
+    nav button:hover { border-color: var(--accent2); color: #e0f2fe; }
+    main { max-width: 1200px; margin: 18px auto; padding: 0 20px 60px; }
+    section {
+      display: none; border: 1px solid var(--border); background: var(--panel);
+      border-radius: 12px; padding: 18px; margin-bottom: 18px;
+    }
+    section.active { display: block; }
+    h2 { margin: 0 0 10px; font-size: 20px; }
+    h3 { margin: 18px 0 8px; font-size: 16px; color: #cbd5e1; }
+    .grid {
+      display: grid; gap: 12px;
+    }
+    .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0b1220; color: var(--text);
+    }
+    textarea { min-height: 80px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border); padding: 10px 14px;
+      border-radius: 10px; cursor: pointer; transition: .2s;
+    }
+    .btn.primary { border-color: var(--accent); color: #d1fae5; }
+    .btn.warn { border-color: var(--warning); color: #fff7ed; }
+    .btn.danger { border-color: var(--danger); color: #fee2e2; }
+    .btn:hover { transform: translateY(-1px); }
+    .panel {
+      border: 1px solid var(--border); background: #0b1220; border-radius: 10px; padding: 12px;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      border-bottom: 1px solid var(--border); padding: 10px; text-align: left; font-size: 13px;
+    }
+    th { color: #cbd5e1; background: #0b1220; position: sticky; top: 0; z-index: 1; }
+    .pill { display: inline-block; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--border); font-size: 12px; }
+    .pill.ok { border-color: var(--accent); color: #86efac; }
+    .pill.wait { border-color: var(--warning); color: #fde68a; }
+    .pill.rej { border-color: var(--danger); color: #fecaca; }
+    .note { font-size: 12px; color: var(--muted); }
+    .footer {
+      color: var(--muted); font-size: 12px; padding: 20px; text-align: center;
+    }
+    .card-title { font-weight: 600; color: #e2e8f0; margin-bottom: 6px; }
+    .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono"; font-size: 12px; background: #0b1220; border: 1px solid var(--border); border-radius: 6px; padding: 2px 6px; color: #cbd5e1; }
+    .split { display: grid; grid-template-columns: 1.2fr .8fr; gap: 14px; }
+    @media (max-width: 980px) { .grid.cols-2, .grid.cols-3, .grid.cols-4, .split { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>PCK ACCOUNTING INC</div>
+      </div>
+      <nav id="nav">
+        <button data-tab="auth" class="active">Access</button>
+        <button data-tab="dashboard">Dashboard</button>
+        <button data-tab="budget">Budget upload & mapping</button>
+        <button data-tab="cashbook">Expenditure cash book</button>
+        <button data-tab="report">Expenditure report</button>
+        <button data-tab="users">Users & approvals</button>
+        <button data-tab="settings">Settings</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ACCESS -->
+    <section id="auth" class="active">
+      <h2>Access control</h2>
+      <p class="note">Register users and superusers, then sign in to submit, approve, or delete records. All actions are audit-trailed.</p>
+      <div class="grid cols-2">
+        <div class="panel">
+          <div class="card-title">Register</div>
+          <div class="grid cols-2">
+            <div>
+              <label>Full name</label>
+              <input id="regName" placeholder="e.g., Chisomo Nyirongo" />
+            </div>
+            <div>
+              <label>Email</label>
+              <input id="regEmail" type="email" placeholder="name@example.com" />
+            </div>
+            <div>
+              <label>Password</label>
+              <input id="regPass" type="password" placeholder="••••••••" />
+            </div>
+            <div>
+              <label>Role</label>
+              <select id="regRole">
+                <option value="user">User (submitter)</option>
+                <option value="superuser">Superuser (approver)</option>
+              </select>
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn primary" onclick="register()">Create account</button>
+            <span class="note">Superusers can approve or delete entries.</span>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="card-title">Sign in</div>
+          <div class="grid cols-2">
+            <div>
+              <label>Email</label>
+              <input id="loginEmail" type="email" placeholder="name@example.com" />
+            </div>
+            <div>
+              <label>Password</label>
+              <input id="loginPass" type="password" placeholder="••••••••" />
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn primary" onclick="login()">Sign in</button>
+            <span class="note">Use your registered email and password.</span>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <span id="sessionInfo" class="pill wait">Not signed in</span>
+            <button class="btn" onclick="logout()">Sign out</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section id="dashboard">
+      <h2>Dashboard</h2>
+      <div class="split">
+        <div class="panel">
+          <div class="card-title">Project overview</div>
+          <div class="grid cols-3">
+            <div class="panel">
+              <div class="card-title">Reporting period</div>
+              <div class="row">
+                <input id="reportingMonth" type="month" onchange="saveSettings()" />
+                <button class="btn" onclick="toTab('cashbook')">Go to cash book</button>
+              </div>
+              <p class="note">Select month; it will apply across cash book and reports.</p>
+            </div>
+            <div class="panel">
+              <div class="card-title">HQ EUR rate</div>
+              <div class="row">
+                <input id="eurRate" type="number" step="0.0001" placeholder="e.g., 2106" onchange="saveSettings()" />
+                <span class="note">Used to convert MWK to EUR in reports.</span>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="card-title">Users</div>
+              <div id="userStats" class="note">—</div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="card-title">Quick stats</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Value</th>
+              </tr>
+            </thead>
+            <tbody id="statsTable">
+              <tr><td>Total entries (month)</td><td>—</td></tr>
+              <tr><td>Pending approvals</td><td>—</td></tr>
+              <tr><td>Approved (MWK)</td><td>—</td></tr>
+              <tr><td>Approved (EUR)</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- BUDGET UPLOAD & MAPPING -->
+    <section id="budget">
+      <h2>Budget upload & mapping</h2>
+      <p class="note">Upload your budget and map lines to activity categories/codes for variance tracking against the cash book.</p>
+      <div class="panel">
+        <div class="row">
+          <input id="budgetFile" type="file" accept=".csv,.json" />
+          <button class="btn primary" onclick="uploadBudget()">Upload</button>
+          <button class="btn" onclick="clearBudget()">Clear budget</button>
+        </div>
+        <p class="note">Accepted formats: CSV (headers: Category, Activity, UnitType, Cost, Quantity, Frequency, Notes) or JSON array of objects with those fields.</p>
+      </div>
+      <div class="panel">
+        <div class="card-title">Mapping</div>
+        <div class="row">
+          <select id="mapBudgetSelect"></select>
+          <select id="mapCategorySelect"></select>
+          <select id="mapActivitySelect"></select>
+          <select id="mapUnitTypeSelect"></select>
+          <button class="btn primary" onclick="saveMapping()">Map line</button>
+        </div>
+        <p class="note">Map each budget line to an Activity Category and Activity. Unit type should reflect per session/event/day/unit as applicable.</p>
+      </div>
+      <div class="panel">
+        <div class="card-title">Budget lines</div>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Category</th>
+              <th>Activity</th>
+              <th>Unit type</th>
+              <th>Cost</th>
+              <th>Qty</th>
+              <th>Freq</th>
+              <th>Mapped to</th>
+            </tr>
+          </thead>
+          <tbody id="budgetTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CASH BOOK -->
+    <section id="cashbook">
+      <h2>Expenditure cash book</h2>
+      <p class="note">Enter actual expenditures. No manual totals—values are computed and audit-trailed. Make sure you have an activity line to allocate your expenditure.</p>
+      <div class="panel">
+        <div class="grid cols-3">
+          <div>
+            <label>Date</label>
+            <input id="cbDate" type="date" />
+          </div>
+          <div>
+            <label>Entry details</label>
+            <input id="cbDetails" placeholder="Description" />
+          </div>
+          <div>
+            <label>Requisition ID</label>
+            <input id="cbReqId" placeholder="REQ-0001" />
+          </div>
+          <div>
+            <label>Main category</label>
+            <select id="cbCategory" onchange="syncActivityOptions()"></select>
+          </div>
+          <div>
+            <label>Activity</label>
+            <select id="cbActivity"></select>
+          </div>
+          <div>
+            <label>Unit type</label>
+            <select id="cbUnitType"></select>
+          </div>
+          <div>
+            <label>Quantity</label>
+            <input id="cbQty" type="number" step="0.0001" />
+          </div>
+          <div>
+            <label>Unit price (MWK)</label>
+            <input id="cbUnitPrice" type="number" step="0.01" />
+          </div>
+          <div>
+            <label>Frequency</label>
+            <input id="cbFreq" type="number" step="1" placeholder="e.g., 1" />
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn primary" onclick="addCashBook()">Add entry</button>
+          <span class="note">Entries are saved for the selected reporting month.</span>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="card-title">Entries</div>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Date</th>
+              <th>Details</th>
+              <th>Req ID</th>
+              <th>Category</th>
+              <th>Activity</th>
+              <th>Unit</th>
+              <th>Qty</th>
+              <th>Unit price</th>
+              <th>Freq</th>
+              <th>Total (MWK)</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="cbTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- REPORT -->
+    <section id="report">
+      <h2>Expenditure report</h2>
+      <p class="note">Shows totals in MWK and EUR by category and activity, aligned to your mapping and HQ rate.</p>
+      <div class="row">
+        <button class="btn" onclick="generateReport()">Refresh report</button>
+        <span class="note">EUR uses your HQ rate.</span>
+      </div>
+      <div id="reportBlocks"></div>
+    </section>
+
+    <!-- USERS & APPROVALS -->
+    <section id="users">
+      <h2>Users & approvals</h2>
+      <div class="grid cols-2">
+        <div class="panel">
+          <div class="card-title">Users</div>
+          <table>
+            <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Role</th><th>Actions</th></tr></thead>
+            <tbody id="usersTable"></tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <div class="card-title">Approvals</div>
+          <p class="note">Superusers can approve or delete entries. Every action logs who did it and when.</p>
+          <table>
+            <thead><tr><th>#</th><th>Entry</th><th>MWK</th><th>Submitted by</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="approvalsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="settings">
+      <h2>Settings</h2>
+      <div class="panel">
+        <div class="card-title">Project identity</div>
+        <div class="grid cols-2">
+          <div>
+            <label>Country</label>
+            <input id="country" placeholder="Malawi" />
+          </div>
+          <div>
+            <label>Project name</label>
+            <input id="projectName" placeholder="Road Authority M1 Rehabilitation — Health Campaigns" />
+          </div>
+          <div>
+            <label>Reference number</label>
+            <input id="refNumber" placeholder="TBA" />
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn primary" onclick="saveSettings()">Save settings</button>
+          <button class="btn warn" onclick="resetAll()">Reset all data</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="card-title">Audit trail</div>
+        <table>
+          <thead><tr><th>#</th><th>When</th><th>Actor</th><th>Action</th><th>Target</th></tr></thead>
+          <tbody id="auditTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div class="footer">© PCK ACCOUNTING INC — Admin reporting aligned to ICBS template with activity line allocation, budget mapping, approvals, and audit trail.</div>
+
+  <script>
+    // --- Data Catalog (from ICBS Project Line) ---
+    const catalog = {
+      categories: [
+        "E. PROJECT ACTIVITIES",
+        "Service Delivery activities",
+        "Commodities",
+        "Advertising, Promotion and Communication",
+        "IEC/promo Materials production and distribution",
+        "Out door signage production",
+        "G. CONFERENCES, MEETINGS & TRAININGS",
+        "District level Engagement meetings",
+        "Capacity Building Activities",
+        "H. RESEARCH, MONITORING AND EVALUATION",
+        "I. MISCALLANEOUS"
+      ],
+      activitiesByCategory: {
+        "E. PROJECT ACTIVITIES": [
+          "In school sessions (monthly)",
+          "Van Mobilization (quarterly)",
+          "Biannual Community Change makers Trainings",
+          "Entertainment activities (quarterly)",
+          "Health centre engagement - quarterly per lot",
+          "Youth drama sessions (monthly)",
+          "Community Dialogue Sessions (monthly)"
+        ],
+        "Service Delivery activities": [
+          "Annual Orientation of providers-HTS,STI,GBV,ART",
+          "Weekly HIV testing and counselling",
+          "Weekly STI screening and treament",
+          "Weekly Linkage to treatment and care",
+          "Covid- 19 screening"
+        ],
+        "Commodities": [
+          "Protective clothing (face masks, gloves, apron, etc)",
+          "Soaps (Handwash, washing soap, bleach, etc)",
+          "Methylated Spirit",
+          "Biohazard trash bags",
+          "Paper towel rolls",
+          "Cotton Wool",
+          "Portable surgical beds",
+          "Plastic chairs",
+          "Portable hand wash facility (Sink)",
+          "Condoms",
+          "Self-test kits (inclusive of alcohol swabs)",
+          "Blood Pressure Monitor",
+          "Temperature meter",
+          "ORS"
+        ],
+        "Advertising, Promotion and Communication": [
+          "Radio Promotion Tools and Production",
+          "Radio Advertisments",
+          "Social media management"
+        ],
+        "IEC/promo Materials production and distribution": [
+          "Production of IEC materials",
+          "Posters",
+          "T-shirts, Golf Shirts, etc",
+          "Public Address System"
+        ],
+        "Out door signage production": [
+          "Design costs", "Production costs", "Commercial bill boards placements/rental"
+        ],
+        "G. CONFERENCES, MEETINGS & TRAININGS": [
+          "National level stakeholders engagement meetings",
+          "Project Planning, Review Meetings & Intro with MOH",
+          "Project Planning, Review Meetings & Intro with Key government stakeholders"
+        ],
+        "District level Engagement meetings": [
+          "DHMT engagement meetings (Quarterly)",
+          "DEC engagement meetings (Quarterly)"
+        ],
+        "Capacity Building Activities": [
+          "Training of contractors (Biannual)",
+          "Training of communities (Quarterly)",
+          "Joint SRHR activities (Biannual)"
+        ],
+        "H. RESEARCH, MONITORING AND EVALUATION": [
+          "Scoping study - Baseline & Mapping",
+          "Quarterly review meetings",
+          "Final Evaluation"
+        ],
+        "I. MISCALLANEOUS": [
+          "Accounting Software",
+          "Annual financial audit",
+          "Microsoft Office 365 subscription",
+          "M&E Software",
+          "Bank Charges",
+          "Security"
+        ]
+      },
+      unitTypes: [
+        "per session","per event","training","Event","per/day","per unit","per advert","per item","campaigns","meeting","per billboard"
+      ]
+    };
+
+    // --- Storage helpers ---
+    const store = {
+      get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+      set(k, v){ localStorage.setItem(k, JSON.stringify(v)); },
+      del(k){ localStorage.removeItem(k); }
+    };
+
+    // --- State ---
+    let state = {
+      users: store.get('pck_users', []),
+      session: store.get('pck_session', null),
+      settings: store.get('pck_settings', {
+        reportingMonth: "",
+        eurRate: 2106,
+        country: "Malawi",
+        projectName: "Road Authority M1 Rehabilitation — Communicable Diseases and Health Communication Campaigns",
+        refNumber: "TBA"
+      }),
+      budget: store.get('pck_budget', []),
+      mappings: store.get('pck_mappings', {}), // key: budgetIndex -> { category, activity, unitType }
+      cashbook: store.get('pck_cashbook', []),
+      audit: store.get('pck_audit', [])
+    };
+
+    // --- UI Tabs ---
+    const nav = document.getElementById('nav');
+    nav.addEventListener('click', (e) => {
+      if(e.target.tagName !== 'BUTTON') return;
+      const tab = e.target.dataset.tab;
+      toTab(tab);
+    });
+    function toTab(tab){
+      [...nav.children].forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      [...document.querySelectorAll('section')].forEach(s => s.classList.toggle('active', s.id === tab));
+      refreshAll();
+    }
+
+    // --- Auth ---
+    function register(){
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('regPass').value;
+      const role = document.getElementById('regRole').value;
+      if(!name || !email || !pass) return alert('Please fill all registration fields.');
+      if(state.users.some(u => u.email === email)) return alert('Email already registered.');
+      const user = { id: crypto.randomUUID(), name, email, pass, role, created: new Date().toISOString() };
+      state.users.push(user);
+      store.set('pck_users', state.users);
+      audit('REGISTER', email, `User ${name} (${role})`);
+      alert('Account created. You can now sign in.');
+      refreshUsers();
+    }
+    function login(){
+      const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('loginPass').value;
+      const user = state.users.find(u => u.email === email && u.pass === pass);
+      if(!user) return alert('Invalid credentials.');
+      state.session = { id: user.id, email: user.email, name: user.name, role: user.role, since: new Date().toISOString() };
+      store.set('pck_session', state.session);
+      audit('LOGIN', user.email, 'Signed in');
+      document.getElementById('sessionInfo').textContent = `${user.name} (${user.role})`;
+      document.getElementById('sessionInfo').className = 'pill ok';
+      toTab('dashboard');
+    }
+    function logout(){
+      if(state.session) audit('LOGOUT', state.session.email, 'Signed out');
+      state.session = null;
+      store.set('pck_session', null);
+      document.getElementById('sessionInfo').textContent = 'Not signed in';
+      document.getElementById('sessionInfo').className = 'pill wait';
+      refreshUsers();
+      toTab('auth');
+    }
+    function ensureSigned(){
+      if(!state.session){ alert('Please sign in first.'); toTab('auth'); return false; }
+      return true;
+    }
+
+    // --- Audit trail ---
+    function audit(action, actorEmail, target){
+      const entry = { id: crypto.randomUUID(), when: new Date().toISOString(), actor: actorEmail ?? 'system', action, target };
+      state.audit.unshift(entry);
+      store.set('pck_audit', state.audit);
+      refreshAudit();
+    }
+
+    // --- Settings ---
+    function saveSettings(){
+      state.settings.reportingMonth = document.getElementById('reportingMonth').value;
+      const rate = parseFloat(document.getElementById('eurRate').value);
+      state.settings.eurRate = isNaN(rate) ? state.settings.eurRate : rate;
+      state.settings.country = document.getElementById('country').value || state.settings.country;
+      state.settings.projectName = document.getElementById('projectName').value || state.settings.projectName;
+      state.settings.refNumber = document.getElementById('refNumber').value || state.settings.refNumber;
+      store.set('pck_settings', state.settings);
+      audit('SETTINGS_UPDATE', state.session?.email, 'Project settings');
+      refreshStats();
+    }
+    function resetAll(){
+      if(!confirm('This will clear all users, budget, cash book, mappings, audit, and settings. Proceed?')) return;
+      ['pck_users','pck_session','pck_settings','pck_budget','pck_mappings','pck_cashbook','pck_audit'].forEach(k => store.del(k));
+      location.reload();
+    }
+
+    // --- Budget upload & mapping ---
+    async function uploadBudget(){
+      const file = document.getElementById('budgetFile').files[0];
+      if(!file) return alert('Select a budget file (CSV or JSON).');
+      const text = await file.text();
+      let lines = [];
+      try {
+        if(file.name.toLowerCase().endsWith('.json')) {
+          lines = JSON.parse(text);
+        } else {
+          lines = parseCSV(text);
+        }
+      } catch(e){
+        return alert('Failed to parse file: ' + e.message);
+      }
+      // normalize
+      state.budget = lines.map((x, i) => ({
+        idx: i,
+        Category: x.Category ?? '',
+        Activity: x.Activity ?? '',
+        UnitType: x.UnitType ?? '',
+        Cost: num(x.Cost),
+        Quantity: num(x.Quantity),
+        Frequency: num(x.Frequency),
+        Notes: x.Notes ?? ''
+      }));
+      store.set('pck_budget', state.budget);
+      state.mappings = {}; store.set('pck_mappings', state.mappings);
+      audit('BUDGET_UPLOAD', state.session?.email, `${file.name} (${lines.length} lines)`);
+      refreshBudgetUI();
+    }
+    function parseCSV(text){
+      const rows = text.trim().split(/\r?\n/);
+      const header = rows.shift().split(',').map(h => h.trim());
+      const idx = {
+        Category: header.indexOf('Category'),
+        Activity: header.indexOf('Activity'),
+        UnitType: header.indexOf('UnitType'),
+        Cost: header.indexOf('Cost'),
+        Quantity: header.indexOf('Quantity'),
+        Frequency: header.indexOf('Frequency'),
+        Notes: header.indexOf('Notes')
+      };
+      return rows.map(r => {
+        const cols = r.split(',').map(c => c.trim());
+        return {
+          Category: idx.Category>=0 ? cols[idx.Category] : '',
+          Activity: idx.Activity>=0 ? cols[idx.Activity] : '',
+          UnitType: idx.UnitType>=0 ? cols[idx.UnitType] : '',
+          Cost: idx.Cost>=0 ? cols[idx.Cost] : '',
+          Quantity: idx.Quantity>=0 ? cols[idx.Quantity] : '',
+          Frequency: idx.Frequency>=0 ? cols[idx.Frequency] : '',
+          Notes: idx.Notes>=0 ? cols[idx.Notes] : ''
+        };
+      });
+    }
+    function num(v){ const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+    function clearBudget(){
+      state.budget = []; store.set('pck_budget', state.budget);
+      state.mappings = {}; store.set('pck_mappings', state.mappings);
+      audit('BUDGET_CLEAR', state.session?.email, 'Budget removed');
+      refreshBudgetUI();
+    }
+    function saveMapping(){
+      const bIdx = parseInt(document.getElementById('mapBudgetSelect').value);
+      const category = document.getElementById('mapCategorySelect').value;
+      const activity = document.getElementById('mapActivitySelect').value;
+      const unitType = document.getElementById('mapUnitTypeSelect').value;
+      if(isNaN(bIdx)) return alert('Select a budget line.');
+      state.mappings[bIdx] = { category, activity, unitType };
+      store.set('pck_mappings', state.mappings);
+      audit('BUDGET_MAP', state.session?.email, `Line #${bIdx} -> ${category} / ${activity}`);
+      refreshBudgetUI();
+    }
+
+    // --- Cash book entries ---
+    function syncActivityOptions(){
+      const cat = document.getElementById('cbCategory').value;
+      fillSelect('cbActivity', catalog.activitiesByCategory[cat] || []);
+      fillSelect('cbUnitType', catalog.unitTypes);
+    }
+    function addCashBook(){
+      if(!ensureSigned()) return;
+      const s = state.settings;
+      const entry = {
+        id: crypto.randomUUID(),
+        date: document.getElementById('cbDate').value,
+        details: document.getElementById('cbDetails').value.trim(),
+        reqId: document.getElementById('cbReqId').value.trim(),
+        category: document.getElementById('cbCategory').value,
+        activity: document.getElementById('cbActivity').value,
+        unitType: document.getElementById('cbUnitType').value,
+        qty: num(document.getElementById('cbQty').value),
+        unitPrice: num(document.getElementById('cbUnitPrice').value),
+        freq: num(document.getElementById('cbFreq').value) || 1,
+        month: s.reportingMonth,
+        totalMWK: 0,
+        status: 'Pending',
+        createdBy: state.session.email,
+        createdAt: new Date().toISOString(),
+        approvedBy: null, approvedAt: null
+      };
+      entry.totalMWK = +(entry.qty * entry.unitPrice * entry.freq).toFixed(2);
+      if(!entry.date || !entry.details || !entry.reqId || !entry.category || !entry.activity || !entry.unitType) {
+        return alert('Please fill all required fields.');
+      }
+      state.cashbook.unshift(entry);
+      store.set('pck_cashbook', state.cashbook);
+      audit('CB_ADD', state.session.email, `${entry.reqId} (${entry.totalMWK} MWK)`);
+      clearCashBookForm();
+      refreshCashBook();
+      refreshStats();
+    }
+    function clearCashBookForm(){
+      ['cbDate','cbDetails','cbReqId','cbQty','cbUnitPrice','cbFreq'].forEach(id => document.getElementById(id).value = '');
+    }
+    function approveEntry(id){
+      if(!ensureSigned()) return;
+      if(state.session.role !== 'superuser') return alert('Only superusers can approve.');
+      const e = state.cashbook.find(x => x.id === id);
+      if(!e) return;
+      e.status = 'Approved';
+      e.approvedBy = state.session.email;
+      e.approvedAt = new Date().toISOString();
+      store.set('pck_cashbook', state.cashbook);
+      audit('CB_APPROVE', state.session.email, e.reqId);
+      refreshCashBook();
+      refreshApprovals();
+      refreshStats();
+    }
+    function rejectEntry(id){
+      if(!ensureSigned()) return;
+      if(state.session.role !== 'superuser') return alert('Only superusers can reject.');
+      const e = state.cashbook.find(x => x.id === id);
+      if(!e) return;
+      e.status = 'Rejected';
+      e.approvedBy = state.session.email;
+      e.approvedAt = new Date().toISOString();
+      store.set('pck_cashbook', state.cashbook);
+      audit('CB_REJECT', state.session.email, e.reqId);
+      refreshCashBook();
+      refreshApprovals();
+      refreshStats();
+    }
+    function deleteEntry(id){
+      if(!ensureSigned()) return;
+      const e = state.cashbook.find(x => x.id === id);
+      if(!e) return;
+      const canDelete = state.session.role === 'superuser' || e.createdBy === state.session.email;
+      if(!canDelete) return alert('Only superusers or the submitter can delete.');
+      if(!confirm(`Delete entry ${e.reqId}?`)) return;
+      state.cashbook = state.cashbook.filter(x => x.id !== id);
+      store.set('pck_cashbook', state.cashbook);
+      audit('CB_DELETE', state.session.email, e.reqId);
+      refreshCashBook();
+      refreshApprovals();
+      refreshStats();
+    }
+
+    // --- Report generation ---
+    function generateReport(){
+      const month = state.settings.reportingMonth;
+      const rate = state.settings.eurRate || 2106;
+      const approved = state.cashbook.filter(e => e.status === 'Approved' && (!month || e.month === month));
+      // Aggregate by category -> activity
+      const byCat = {};
+      for(const e of approved){
+        const keyCat = e.category;
+        const keyAct = e.activity;
+        byCat[keyCat] ??= {};
+        byCat[keyCat][keyAct] ??= { mwk: 0, eur: 0 };
+        byCat[keyCat][keyAct].mwk += e.totalMWK;
+      }
+      const reportDiv = document.getElementById('reportBlocks');
+      reportDiv.innerHTML = '';
+      Object.keys(byCat).forEach(cat => {
+        const block = document.createElement('div');
+        block.className = 'panel';
+        const totalCat = Object.values(byCat[cat]).reduce((a, v) => a + v.mwk, 0);
+        const totalCatEUR = +(totalCat / rate).toFixed(2);
+        block.innerHTML = `
+          <div class="card-title">${cat}</div>
+          <table>
+            <thead><tr><th>Activity</th><th>Total MWK</th><th>Total EUR</th></tr></thead>
+            <tbody>
+              ${Object.entries(byCat[cat]).map(([act, v]) => {
+                const eur = +(v.mwk / rate).toFixed(2);
+                return `<tr><td>${act}</td><td>${v.mwk.toFixed(2)}</td><td>${eur.toFixed(2)}</td></tr>`;
+              }).join('')}
+              <tr><th>Subtotal</th><th>${totalCat.toFixed(2)}</th><th>${totalCatEUR.toFixed(2)}</th></tr>
+            </tbody>
+          </table>
+        `;
+        reportDiv.appendChild(block);
+      });
+      audit('REPORT_GENERATE', state.session?.email, `Month ${month || 'All'} @ ${rate}`);
+    }
+
+    // --- UI helpers & refreshers ---
+    function fillSelect(id, options){
+      const sel = document.getElementById(id);
+      sel.innerHTML = '';
+      (options || []).forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v; opt.textContent = v;
+        sel.appendChild(opt);
+      });
+    }
+    function refreshCatalog(){
+      fillSelect('cbCategory', catalog.categories);
+      syncActivityOptions();
+      // budget mapping selectors
+      const budgetOptions = state.budget.map((b, i) => `#${i+1} ${b.Category} / ${b.Activity} (${b.UnitType})`);
+      fillSelect('mapBudgetSelect', state.budget.map((_, i) => i));
+      const mapBudgetSel = document.getElementById('mapBudgetSelect');
+      [...mapBudgetSel.options].forEach((o, i) => o.textContent = budgetOptions[i] || `#${i+1}`);
+      fillSelect('mapCategorySelect', catalog.categories);
+      const cat = document.getElementById('mapCategorySelect').value;
+      fillSelect('mapActivitySelect', catalog.activitiesByCategory[cat] || []);
+      fillSelect('mapUnitTypeSelect', catalog.unitTypes);
+      document.getElementById('mapCategorySelect').onchange = () => {
+        const c = document.getElementById('mapCategorySelect').value;
+        fillSelect('mapActivitySelect', catalog.activitiesByCategory[c] || []);
+      };
+    }
+    function refreshBudgetUI(){
+      // table
+      const tb = document.getElementById('budgetTable');
+      tb.innerHTML = '';
+      state.budget.forEach((b, i) => {
+        const map = state.mappings[i];
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${i+1}</td>
+          <td>${b.Category}</td>
+          <td>${b.Activity}</td>
+          <td>${b.UnitType}</td>
+          <td>${(b.Cost||0).toFixed?.(2) ?? b.Cost}</td>
+          <td>${b.Quantity}</td>
+          <td>${b.Frequency}</td>
+          <td>${map ? `${map.category} / ${map.activity} / ${map.unitType}` : '<span class="pill wait">Unmapped</span>'}</td>
+        `;
+        tb.appendChild(tr);
+      });
+      refreshCatalog();
+    }
+    function refreshCashBook(){
+      const month = state.settings.reportingMonth;
+      const tb = document.getElementById('cbTable');
+      tb.innerHTML = '';
+      const rows = state.cashbook.filter(e => (!month || e.month === month));
+      rows.forEach((e, i) => {
+        const tr = document.createElement('tr');
+        const pillClass = e.status === 'Approved' ? 'ok' : e.status === 'Rejected' ? 'rej' : 'wait';
+        tr.innerHTML = `
+          <td>${i+1}</td>
+          <td>${e.date}</td>
+          <td>${e.details}</td>
+          <td>${e.reqId}</td>
+          <td>${e.category}</td>
+          <td>${e.activity}</td>
+          <td>${e.unitType}</td>
+          <td>${e.qty}</td>
+          <td>${e.unitPrice.toFixed(2)}</td>
+          <td>${e.freq}</td>
+          <td>${e.totalMWK.toFixed(2)}</td>
+          <td><span class="pill ${pillClass}">${e.status}</span></td>
+          <td>
+            <button class="btn primary" onclick="approveEntry('${e.id}')">Approve</button>
+            <button class="btn warn" onclick="rejectEntry('${e.id}')">Reject</button>
+            <button class="btn danger" onclick="deleteEntry('${e.id}')">Delete</button>
+          </td>
+        `;
+        tb.appendChild(tr);
+      });
+      refreshApprovals();
+    }
+    function refreshApprovals(){
+      const month = state.settings.reportingMonth;
+      const tb = document.getElementById('approvalsTable');
+      tb.innerHTML = '';
+      const rows = state.cashbook.filter(e => (!month || e.month === month));
+      rows.forEach((e, i) => {
+        const pillClass = e.status === 'Approved' ? 'ok' : e.status === 'Rejected' ? 'rej' : 'wait';
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${i+1}</td>
+          <td>${e.details} / ${e.reqId}</td>
+          <td>${e.totalMWK.toFixed(2)}</td>
+          <td>${e.createdBy}</td>
+          <td><span class="pill ${pillClass}">${e.status}</span></td>
+          <td>
+            <button class="btn primary" onclick="approveEntry('${e.id}')">Approve</button>
+            <button class="btn warn" onclick="rejectEntry('${e.id}')">Reject</button>
+            <button class="btn danger" onclick="deleteEntry('${e.id}')">Delete</button>
+          </td>
+        `;
+        tb.appendChild(tr);
+      });
+    }
+    function refreshUsers(){
+      const tb = document.getElementById('usersTable');
+      tb.innerHTML = '';
+      state.users.forEach((u, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${i+1}</td>
+          <td>${u.name}</td>
+          <td>${u.email}</td>
+          <td>${u.role}</td>
+          <td>
+            <button class="btn warn" onclick="toggleRole('${u.id}')">Toggle role</button>
+            <button class="btn danger" onclick="deleteUser('${u.id}')">Delete</button>
+          </td>
+        `;
+        tb.appendChild(tr);
+      });
+      const sessionInfo = document.getElementById('sessionInfo');
+      if(state.session){
+        sessionInfo.textContent = `${state.session.name} (${state.session.role})`;
+        sessionInfo.className = 'pill ok';
+      } else {
+        sessionInfo.textContent = 'Not signed in';
+        sessionInfo.className = 'pill wait';
+      }
+      // stats panel
+      document.getElementById('userStats').textContent = `${state.users.length} users (${state.users.filter(u=>u.role==='superuser').length} superusers)`;
+    }
+    function toggleRole(id){
+      if(!ensureSigned()) return;
+      if(state.session.role !== 'superuser') return alert('Only superusers can change roles.');
+      const u = state.users.find(x => x.id === id); if(!u) return;
+      u.role = (u.role === 'superuser' ? 'user' : 'superuser');
+      store.set('pck_users', state.users);
+      audit('USER_ROLE_TOGGLE', state.session.email, `${u.email} -> ${u.role}`);
+      refreshUsers();
+    }
+    function deleteUser(id){
+      if(!ensureSigned()) return;
+      if(state.session.role !== 'superuser') return alert('Only superusers can delete users.');
+      const u = state.users.find(x => x.id === id); if(!u) return;
+      if(!confirm(`Delete user ${u.email}?`)) return;
+      state.users = state.users.filter(x => x.id !== id);
+      store.set('pck_users', state.users);
+      audit('USER_DELETE', state.session.email, u.email);
+      refreshUsers();
+    }
+    function refreshAudit(){
+      const tb = document.getElementById('auditTable');
+      tb.innerHTML = '';
+      state.audit.forEach((a, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${i+1}</td><td>${a.when}</td><td>${a.actor}</td><td>${a.action}</td><td>${a.target}</td>`;
+        tb.appendChild(tr);
+      });
+    }
+    function refreshStats(){
+      const month = state.settings.reportingMonth;
+      const rate = state.settings.eurRate || 2106;
+      const rows = state.cashbook.filter(e => (!month || e.month === month));
+      const pending = rows.filter(e => e.status === 'Pending').length;
+      const approved = rows.filter(e => e.status === 'Approved');
+      const sumMWK = approved.reduce((a, e) => a + e.totalMWK, 0);
+      const sumEUR = +(sumMWK / rate).toFixed(2);
+      const tbl = document.getElementById('statsTable');
+      tbl.innerHTML = `
+        <tr><td>Total entries (month)</td><td>${rows.length}</td></tr>
+        <tr><td>Pending approvals</td><td>${pending}</td></tr>
+        <tr><td>Approved (MWK)</td><td>${sumMWK.toFixed(2)}</td></tr>
+        <tr><td>Approved (EUR)</td><td>${sumEUR.toFixed(2)}</td></tr>
+      `;
+    }
+
+    // --- Initial load ---
+    function refreshAll(){
+      // hydrate settings inputs
+      document.getElementById('reportingMonth').value = state.settings.reportingMonth || '';
+      document.getElementById('eurRate').value = state.settings.eurRate || 2106;
+      document.getElementById('country').value = state.settings.country || 'Malawi';
+      document.getElementById('projectName').value = state.settings.projectName || '';
+      document.getElementById('refNumber').value = state.settings.refNumber || 'TBA';
+      refreshCatalog();
+      refreshBudgetUI();
+      refreshCashBook();
+      refreshUsers();
+      refreshAudit();
+      refreshStats();
+    }
+    refreshAll();
+  </script>
+</body>
+</html>
